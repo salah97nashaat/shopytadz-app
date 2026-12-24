@@ -205,9 +205,15 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
   }
 
   Future<void> _editPriceDialog() async {
-    final ctrl = TextEditingController(
-      text: _ad.priceSyp > 0 ? '${_ad.priceSyp}' : '',
-    );
+    final initialFormatted = _ad.priceSyp > 0
+        ? ThousandsSeparatorInputFormatter()
+            .formatEditUpdate(
+              TextEditingValue.empty,
+              TextEditingValue(text: '${_ad.priceSyp}'),
+            )
+            .text
+        : '';
+    final ctrl = TextEditingController(text: initialFormatted);
     final newPrice = await showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -215,8 +221,10 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
         content: TextField(
           controller: ctrl,
           keyboardType: TextInputType.number,
+          inputFormatters: [ThousandsSeparatorInputFormatter()],
+          textDirection: TextDirection.ltr,
           decoration: const InputDecoration(
-            hintText: 'أدخل السعر الجديد بالليرة السورية',
+            hintText: 'مثال: 1,500,000',
             suffixText: 'ل.س',
           ),
         ),

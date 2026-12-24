@@ -37,6 +37,7 @@ abstract class ShopyRepository {
     required String fullName,
     required String governorate,
   });
+  Future<UserProfile> changeMyPhone(String newPhone);
 
   Future<List<AdListing>> fetchListings({
     AdCategory? category,
@@ -148,7 +149,7 @@ class SupabaseShopyRepository implements ShopyRepository {
   }) async {
     final normalized = normalizeSyrianPhone(phone);
     if (normalized == null) {
-      throw const ShopyException('يرجى إدخال رقم موبايل سوري صحيح (يبدأ بـ 09)');
+      throw const ShopyException('يرجى إدخال رقم هاتف صحيح (يبدأ بـ 09)');
     }
     if (fullName.trim().length < 2) {
       throw const ShopyException('يرجى إدخال الاسم الكامل');
@@ -206,7 +207,7 @@ class SupabaseShopyRepository implements ShopyRepository {
   }) async {
     final normalized = normalizeSyrianPhone(phone);
     if (normalized == null) {
-      throw const ShopyException('يرجى إدخال رقم موبايل سوري صحيح (يبدأ بـ 09)');
+      throw const ShopyException('يرجى إدخال رقم هاتف صحيح (يبدأ بـ 09)');
     }
 
     try {
@@ -271,6 +272,35 @@ class SupabaseShopyRepository implements ShopyRepository {
         .select()
         .single();
     return UserProfile.fromMap(updated);
+  }
+
+  @override
+  Future<UserProfile> changeMyPhone(String newPhone) async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw const ShopyException('يرجى تسجيل الدخول أولاً');
+    final normalized = normalizeSyrianPhone(newPhone);
+    if (normalized == null) {
+      throw const ShopyException('يرجى إدخال رقم هاتف صحيح (يبدأ بـ 09)');
+    }
+    try {
+      await _client.rpc('change_my_phone', params: {
+        'p_new_phone': normalized,
+      });
+      final updated = await _client
+          .from('profiles')
+          .select()
+          .eq('id', uid)
+          .single();
+      return UserProfile.fromMap(updated);
+    } on PostgrestException catch (e) {
+      if (e.message.contains('PHONE_ALREADY_USED')) {
+        throw const ShopyException('هذا الرقم مستخدم بالفعل في حساب آخر');
+      }
+      throw ShopyException('تعذر تغيير الرقم: ${e.message}');
+    } catch (e) {
+      if (e is ShopyException) rethrow;
+      throw const ShopyException('تعذر تغيير الرقم، تحقق من الاتصال بالإنترنت');
+    }
   }
 
   @override
@@ -832,7 +862,7 @@ class DemoShopyRepository implements ShopyRepository {
   }) async {
     final normalized = normalizeSyrianPhone(phone);
     if (normalized == null) {
-      throw const ShopyException('يرجى إدخال رقم موبايل سوري صحيح (يبدأ بـ 09)');
+      throw const ShopyException('يرجى إدخال رقم هاتف صحيح (يبدأ بـ 09)');
     }
     if (fullName.trim().length < 2) {
       throw const ShopyException('يرجى إدخال الاسم الكامل');
@@ -862,7 +892,7 @@ class DemoShopyRepository implements ShopyRepository {
   }) async {
     final normalized = normalizeSyrianPhone(phone);
     if (normalized == null) {
-      throw const ShopyException('يرجى إدخال رقم موبايل سوري صحيح (يبدأ بـ 09)');
+      throw const ShopyException('يرجى إدخال رقم هاتف صحيح (يبدأ بـ 09)');
     }
     final entry = _users[normalized];
     if (entry == null || entry.password != password) {
@@ -907,6 +937,30 @@ class DemoShopyRepository implements ShopyRepository {
     if (old != null) {
       _users[_currentUser!.phone] = (profile: updated, password: old.password);
     }
+    _currentUser = updated;
+    return updated;
+  }
+
+  @override
+  Future<UserProfile> changeMyPhone(String newPhone) async {
+    if (_currentUser == null) {
+      throw const ShopyException('يرجى تسجيل الدخول أولاً');
+    }
+    final normalized = normalizeSyrianPhone(newPhone);
+    if (normalized == null) {
+      throw const ShopyException('يرجى إدخال رقم هاتف صحيح (يبدأ بـ 09)');
+    }
+    if (_users.containsKey(normalized) &&
+        _users[normalized]!.profile.id != _currentUser!.id) {
+      throw const ShopyException('هذا الرقم مستخدم بالفعل في حساب آخر');
+    }
+    final oldPhone = _currentUser!.phone;
+    final oldEntry = _users.remove(oldPhone);
+    final updated = _currentUser!.copyWith(phone: normalized);
+    _users[normalized] = (
+      profile: updated,
+      password: oldEntry?.password ?? 'Demo1234',
+    );
     _currentUser = updated;
     return updated;
   }

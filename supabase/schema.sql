@@ -144,6 +144,51 @@ begin
 end;
 $$;
 
+-- Change user phone number atomically (updates both profiles.phone and auth.users email)
+create or replace function public.change_my_phone(p_new_phone text)
+returns text
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_digits text;
+  v_new_email text;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  if p_new_phone !~ '^\+9639[0-9]{8}$' then
+    raise exception 'INVALID_PHONE';
+  end if;
+
+  if exists (
+    select 1 from public.profiles
+    where phone = p_new_phone and id <> v_uid
+  ) then
+    raise exception 'PHONE_ALREADY_USED';
+  end if;
+
+  v_digits := regexp_replace(p_new_phone, '[^0-9]', '', 'g');
+  v_new_email := v_digits || '@shopytadz.app';
+
+  update auth.users
+  set email = v_new_email,
+      email_confirmed_at = coalesce(email_confirmed_at, now()),
+      raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('phone', p_new_phone),
+      updated_at = now()
+  where id = v_uid;
+
+  update public.profiles
+  set phone = p_new_phone
+  where id = v_uid;
+
+  return p_new_phone;
+end;
+$$;
+
 -- Auto-update conversation last_message when a new message is sent
 create or replace function public.handle_new_message()
 returns trigger
@@ -311,4 +356,5 @@ grant select, insert, update, delete on
 to authenticated;
 grant execute on function public.increment_listing_views(uuid) to anon, authenticated;
 grant execute on function public.delete_my_account() to authenticated;
+grant execute on function public.change_my_phone(text) to authenticated;
 grant execute on function public.is_admin() to anon, authenticated;

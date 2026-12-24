@@ -213,6 +213,13 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> changeMyPhone(String newPhone) async {
+    _currentUser = await repo.changeMyPhone(newPhone);
+    await refreshListings();
+    await _loadUserData();
+    notifyListeners();
+  }
+
   Future<AdListing> publishListing({
     required String title,
     required String description,

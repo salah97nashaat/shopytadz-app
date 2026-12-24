@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
-import '../core/config/app_config.dart';
 import '../core/constants/syria_data.dart';
 import '../core/theme/app_theme.dart';
 import '../state/app_controller.dart';
 import '../widgets/listing_card.dart';
 import 'auth_screen.dart';
 import 'listing_detail_screen.dart';
+import 'privacy_policy_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   final AppController controller;
@@ -105,11 +104,87 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _openPrivacyPolicy() async {
-    final uri = Uri.parse(AppConfig.privacyPolicyUrl);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+  Future<void> _changePhoneDialog(BuildContext context) async {
+    final user = controller.currentUser;
+    if (user == null) return;
+    final phoneCtrl = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    final newPhone = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تغيير رقم الهاتف'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'الرقم الحالي: ${formatSyrianPhoneDisplay(user.phone)}',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: phoneCtrl,
+                keyboardType: TextInputType.phone,
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(
+                  labelText: 'رقم الهاتف الجديد',
+                  hintText: '09XX XXX XXX',
+                  suffixText: '+963',
+                ),
+                validator: (v) {
+                  if (v == null || normalizeSyrianPhone(v) == null) {
+                    return 'أدخل رقم هاتف صحيح (يبدأ بـ 09)';
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(96, 42)),
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(ctx, phoneCtrl.text);
+              }
+            },
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+
+    if (newPhone == null) return;
+    try {
+      await controller.changeMyPhone(newPhone);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم تغيير رقم هاتفك بنجاح!')),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
     }
+  }
+
+  void _openPrivacyPolicy(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+    );
   }
 
   @override
@@ -147,7 +222,7 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'سجّل دخولك برقمك السوري لنشر إعلاناتك وإدارتها بسهولة.',
+                          'سجّل دخولك برقم هاتفك لنشر إعلاناتك وإدارتها بسهولة.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: theme.colorScheme.onSurfaceVariant,
@@ -365,9 +440,20 @@ class ProfileScreen extends StatelessWidget {
                   leading: const Icon(Icons.privacy_tip_outlined),
                   title: const Text('سياسة الخصوصية'),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: _openPrivacyPolicy,
+                  onTap: () => _openPrivacyPolicy(context),
                 ),
                 if (user != null) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.phone_android_rounded),
+                    title: const Text('تغيير رقم الهاتف'),
+                    subtitle: Text(
+                      formatSyrianPhoneDisplay(user.phone),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _changePhoneDialog(context),
+                  ),
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.logout_rounded),

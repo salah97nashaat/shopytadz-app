@@ -11,7 +11,7 @@ class AppTheme {
     final base = ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      fontFamily: 'Cairo',
+      fontFamily: 'IBMPlexSansArabic',
       colorScheme: ColorScheme.fromSeed(
         seedColor: primary,
         primary: primary,
@@ -30,7 +30,7 @@ class AppTheme {
         scrolledUnderElevation: 0.5,
         centerTitle: false,
         titleTextStyle: TextStyle(
-          fontFamily: 'Cairo',
+          fontFamily: 'IBMPlexSansArabic',
           fontSize: 19,
           fontWeight: FontWeight.w700,
           color: Color(0xFF0F172A),
@@ -70,7 +70,7 @@ class AppTheme {
             borderRadius: BorderRadius.circular(14),
           ),
           textStyle: const TextStyle(
-            fontFamily: 'Cairo',
+            fontFamily: 'IBMPlexSansArabic',
             fontSize: 15,
             fontWeight: FontWeight.w700,
           ),
@@ -82,7 +82,7 @@ class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            fontFamily: 'Cairo',
+            fontFamily: 'IBMPlexSansArabic',
             fontSize: 11.5,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected ? primary : const Color(0xFF64748B),
@@ -96,7 +96,7 @@ class AppTheme {
     final base = ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      fontFamily: 'Cairo',
+      fontFamily: 'IBMPlexSansArabic',
       colorScheme: ColorScheme.fromSeed(
         seedColor: primary,
         primary: accent,
@@ -115,7 +115,7 @@ class AppTheme {
         scrolledUnderElevation: 0.5,
         centerTitle: false,
         titleTextStyle: TextStyle(
-          fontFamily: 'Cairo',
+          fontFamily: 'IBMPlexSansArabic',
           fontSize: 19,
           fontWeight: FontWeight.w700,
           color: Colors.white,
@@ -155,7 +155,7 @@ class AppTheme {
             borderRadius: BorderRadius.circular(14),
           ),
           textStyle: const TextStyle(
-            fontFamily: 'Cairo',
+            fontFamily: 'IBMPlexSansArabic',
             fontSize: 15,
             fontWeight: FontWeight.w700,
           ),
@@ -167,7 +167,7 @@ class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            fontFamily: 'Cairo',
+            fontFamily: 'IBMPlexSansArabic',
             fontSize: 11.5,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected ? accent : const Color(0xFF94A3B8),

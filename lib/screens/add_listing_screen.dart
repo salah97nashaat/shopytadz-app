@@ -217,13 +217,13 @@ class _AddListingScreenState extends State<AddListingScreen> {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'سجّل دخولك برقمك السوري لنشر إعلانك',
+                  'سجّل دخولك برقم هاتفك لنشر إعلانك',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'التسجيل مجاني وسريع جداً برقم الموبايل السوري والاسم فقط.',
+                  'التسجيل مجاني وسريع جداً برقم هاتفك واسمك فقط.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                 ),
@@ -255,9 +255,9 @@ class _AddListingScreenState extends State<AddListingScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
-            // Photos Picker (Compressed automatically)
+            // Photos Picker
             const Text(
-              'صور الإعلان (حتى 5 صور — تُضغط تلقائياً)',
+              'صور الإعلان (حتى 5 صور)',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
             ),
             const SizedBox(height: 8),
@@ -390,11 +390,13 @@ class _AddListingScreenState extends State<AddListingScreen> {
             TextFormField(
               controller: _priceCtrl,
               keyboardType: TextInputType.number,
+              inputFormatters: [ThousandsSeparatorInputFormatter()],
+              textDirection: TextDirection.ltr,
               decoration: InputDecoration(
                 labelText: _category == AdCategory.jobs
                     ? 'الراتب الشهري بالليرة السورية (اختياري)'
                     : 'السعر بالليرة السورية (ل.س)',
-                hintText: 'اتركه فارغاً أو 0 إذا كان السعر عند التواصل',
+                hintText: 'مثال: 1,500,000',
                 suffixText: 'ل.س',
               ),
             ),

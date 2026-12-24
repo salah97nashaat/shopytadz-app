@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 /// The 6 official ShopyTadz categories (no auctions).
@@ -171,4 +172,34 @@ String formatRelativeArabicTime(DateTime dateTime) {
     return 'منذ $d أيام';
   }
   return DateFormat('yyyy/MM/dd', 'en_US').format(dateTime);
+}
+
+/// Live thousand-separator formatter for price inputs (e.g. 1500000 -> 1,500,000).
+/// Supports both ASCII (0-9) and Arabic-Indic (٠-٩) digits.
+class ThousandsSeparatorInputFormatter extends TextInputFormatter {
+  static final _formatter = NumberFormat('#,###', 'en_US');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final ascii = arabicToAsciiDigits(newValue.text);
+    final digitsOnly = ascii.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digitsOnly.isEmpty) {
+      return const TextEditingValue(
+        text: '',
+        selection: TextSelection.collapsed(offset: 0),
+      );
+    }
+    // Cap at 13 digits to stay safely within 64-bit int range
+    final capped = digitsOnly.length > 13 ? digitsOnly.substring(0, 13) : digitsOnly;
+    final parsed = int.tryParse(capped);
+    if (parsed == null) return oldValue;
+    final formatted = _formatter.format(parsed);
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
 }

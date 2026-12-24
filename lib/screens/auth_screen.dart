@@ -90,17 +90,17 @@ class _AuthScreenState extends State<AuthScreen> {
                 const SizedBox(height: 14),
                 Text(
                   _isRegister
-                      ? 'انضم إلى ShopyTadz برقمك السوري'
+                      ? 'انضم إلى ShopyTadz'
                       : 'مرحباً بعودتك إلى ShopyTadz',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 19,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'سجّل برقم الموبايل السوري واسمك فقط بدون بريد إلكتروني أو رسائل مدفوعة.',
+                  'سجّل برقم هاتفك واسمك فقط بكل سهولة وسرعة.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,
@@ -145,21 +145,21 @@ class _AuthScreenState extends State<AuthScreen> {
                   const SizedBox(height: 12),
                 ],
 
-                // Syrian Phone Input (+963)
+                // Phone Input
                 TextFormField(
                   controller: _phoneCtrl,
                   keyboardType: TextInputType.phone,
                   textDirection: TextDirection.ltr,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
-                    labelText: 'رقم الموبايل السوري *',
+                    labelText: 'رقم الهاتف *',
                     hintText: '09XX XXX XXX',
                     prefixIcon: Icon(Icons.phone_android_rounded),
                     suffixText: '+963',
                   ),
                   validator: (v) {
                     if (v == null || normalizeSyrianPhone(v) == null) {
-                      return 'أدخل رقماً سورياً صحيحاً (يبدأ بـ 09 ومكوّن من 10 أرقام)';
+                      return 'يرجى إدخال رقم هاتف صحيح (يبدأ بـ 09 ومكوّن من 10 أرقام)';
                     }
                     return null;
                   },
