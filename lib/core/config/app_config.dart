@@ -17,10 +17,10 @@ class AppConfig {
   static bool get isSupabaseConfigured =>
       supabaseUrl.trim().isNotEmpty && supabaseAnonKey.trim().isNotEmpty;
 
-  /// Support email & legal URLs (update with your GitHub Pages / domain link)
+  /// Support email & legal URLs (GitHub Pages)
   static const String supportEmail = 'shopytadz@gmail.com';
   static const String privacyPolicyUrl =
-      'https://nashaat97.blogspot.com/2025/05/blog-post.html';
+      'https://salah97nashaat.github.io/shopytadz-legal/privacy-policy.html';
 
   /// Synthetic email domain used internally so Syrian phone login works
   /// on Supabase Free Tier with $0 SMS cost. Never shown to end users.
