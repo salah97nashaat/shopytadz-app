@@ -24,7 +24,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.shopytadz.shopytadz"
+        applicationId = "com.raid.surytrade_application_1"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
