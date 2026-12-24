@@ -12,8 +12,8 @@ on:
         default: ''
 
 env:
-  # Update this to match your exact App Store Connect Bundle ID for ShopyTadz
-  BUNDLE_ID: com.shopytadz.shopytadz
+  # Matches your exact App Store Connect Bundle ID for ShopyTadz
+  BUNDLE_ID: com.surytadz.surytadz
 
 jobs:
   build_and_upload_ios:
