@@ -145,21 +145,23 @@ class _AuthScreenState extends State<AuthScreen> {
                   const SizedBox(height: 12),
                 ],
 
-                // Phone Input
+                // Phone Input (+963 without leading zero)
                 TextFormField(
                   controller: _phoneCtrl,
                   keyboardType: TextInputType.phone,
+                  inputFormatters: [SyrianPhoneInputFormatter()],
                   textDirection: TextDirection.ltr,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
-                    labelText: 'رقم الهاتف *',
-                    hintText: '09XX XXX XXX',
+                    labelText: 'رقم الهاتف (بدون صفر) *',
+                    hintText: '9XX XXX XXX',
+                    helperText: 'أدخل 9 أرقام تبدأ بـ 9 بدون الصفر الأول',
                     prefixIcon: Icon(Icons.phone_android_rounded),
                     suffixText: '+963',
                   ),
                   validator: (v) {
                     if (v == null || normalizeSyrianPhone(v) == null) {
-                      return 'يرجى إدخال رقم هاتف صحيح (يبدأ بـ 09 ومكوّن من 10 أرقام)';
+                      return 'أدخل 9 أرقام تبدأ بـ 9 بدون صفر (مثال: 944123456)';
                     }
                     return null;
                   },

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إعلان على ShopyTadz</title>
+  <meta name="description" content="شاهد تفاصيل الإعلان على تطبيق ShopyTadz للإعلانات المبوبة." />
+  <style>
+    :root { --primary: #059669; --navy: #0f3d5e; --bg: #f5f7f6; --card: #ffffff; --text: #0f172a; --muted: #64748b; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 18px 14px 40px; line-height: 1.7; }
+    .container { max-width: 680px; margin: 0 auto; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--navy); font-weight: 800; font-size: 20px; }
+    .badge { background: #e6f7f1; color: var(--primary); padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+    .card { background: var(--card); border-radius: 20px; overflow: hidden; border: 1px solid #e2ece8; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); }
+    .gallery { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; background: #eef4f1; }
+    .gallery img { width: 100%; max-height: 360px; object-fit: cover; flex: 0 0 100%; scroll-snap-align: start; }
+    .content { padding: 20px; }
+    .price { color: var(--primary); font-size: 23px; font-weight: 800; margin: 4px 0 8px; }
+    .title { font-size: 20px; font-weight: 800; margin: 0 0 10px; color: var(--text); }
+    .meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 13.5px; margin-bottom: 16px; }
+    .specs { background: #f8faf9; border: 1px solid #e5ece9; border-radius: 14px; padding: 12px 14px; margin: 14px 0; }
+    .spec-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed #e2e8f0; font-size: 14px; }
+    .spec-row:last-child { border-bottom: none; }
+    .desc { white-space: pre-wrap; font-size: 15px; color: #334155; margin: 14px 0 20px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .btn { flex: 1; min-width: 140px; text-align: center; text-decoration: none; padding: 13px 16px; border-radius: 14px; font-weight: 700; font-size: 15px; }
+    .btn-wa { background: #16a34a; color: #fff; }
+    .btn-call { background: var(--navy); color: #fff; }
+    .stores { margin-top: 18px; padding: 16px; background: #fff; border-radius: 16px; border: 1px solid #e2ece8; text-align: center; }
+    .stores p { margin: 0 0 12px; font-weight: 700; color: var(--navy); font-size: 14.5px; }
+    .store-links { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .store-btn { text-decoration: none; padding: 10px 18px; border-radius: 12px; background: #0f172a; color: #fff; font-weight: 700; font-size: 13.5px; }
+    .loading, .error { text-align: center; padding: 48px 20px; color: var(--muted); }
+    .sold-banner { background: #fee2e2; color: #b91c1c; padding: 10px 14px; border-radius: 12px; font-weight: 700; margin-bottom: 12px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <a class="brand" href="./index.html">ShopyTadz</a>
+      <span class="badge" id="catBadge">إعلان</span>
+    </div>
+
+    <div class="card" id="adCard">
+      <div class="loading" id="statusBox">جاري تحميل تفاصيل الإعلان...</div>
+    </div>
+
+    <div class="stores">
+      <p>حمّل تطبيق ShopyTadz لتصفح المزيد من الإعلانات أو نشر إعلانك مجاناً</p>
+      <div class="store-links">
+        <a class="store-btn" href="https://play.google.com/store/apps/details?id=com.raid.surytrade_application_1">Google Play</a>
+        <a class="store-btn" href="https://apps.apple.com/app/id6746339340">App Store</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://cdctftdbazeificyojmx.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_s1C6SBKeAE39EIL0gRlDYQ_yJUhsSUy';
+
+    const CAT_LABELS = {
+      real_estate: 'عقارات',
+      cars: 'سيارات',
+      electronics: 'إلكترونيات وهواتف',
+      machinery: 'آلات ومعدات',
+      tutors: 'مقدمي الدروس الخاصة',
+      jobs: 'إعلانات وظائف'
+    };
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function formatPrice(p, neg) {
+      if (!p || p <= 0) return 'السعر عند التواصل';
+      const f = Number(p).toLocaleString('en-US');
+      return neg ? `${f} ل.س (قابل للتفاوض)` : `${f} ل.س`;
+    }
+
+    async function loadAd() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id');
+      const card = document.getElementById('adCard');
+      if (!id) {
+        card.innerHTML = '<div class="error">رابط الإعلان غير مكتمل.</div>';
+        return;
+      }
+
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/listings?id=eq.${encodeURIComponent(id)}&select=*,profiles!listings_seller_id_fkey(full_name,phone)&limit=1`,
+          { headers: { apikey: SUPABASE_KEY } }
+        );
+        const rows = await res.json();
+        if (!Array.isArray(rows) || rows.length === 0) {
+          card.innerHTML = '<div class="error">هذا الإعلان غير متوفر أو تم حذفه.</div>';
+          return;
+        }
+        const ad = rows[0];
+        document.title = `${ad.title} — ShopyTadz`;
+        document.getElementById('catBadge').textContent = CAT_LABELS[ad.category] || 'إعلان';
+
+        const imagesHtml = (ad.image_urls && ad.image_urls.length)
+          ? `<div class="gallery">${ad.image_urls.map(u => `<img src="${esc(u)}" alt="${esc(ad.title)}" loading="lazy" />`).join('')}</div>`
+          : '';
+
+        const specsEntries = [];
+        if (ad.condition) specsEntries.push(['الحالة', ad.condition]);
+        if (ad.specs && typeof ad.specs === 'object') {
+          for (const [k, v] of Object.entries(ad.specs)) {
+            if (v) specsEntries.push([k, v]);
+          }
+        }
+        const specsHtml = specsEntries.length
+          ? `<div class="specs">${specsEntries.map(([k, v]) => `<div class="spec-row"><span style="color:#64748b">${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('')}</div>`
+          : '';
+
+        const phone = (ad.show_phone && ad.profiles && ad.profiles.phone) ? ad.profiles.phone : '';
+        const digits = phone.replace(/[^0-9]/g, '');
+        const waText = encodeURIComponent(`مرحباً، أستفسر عن إعلانك في ShopyTadz: ${ad.title}`);
+        const actionsHtml = digits
+          ? `<div class="actions">
+              <a class="btn btn-wa" href="https://wa.me/${digits}?text=${waText}">مراسلة عبر واتساب</a>
+              <a class="btn btn-call" href="tel:${esc(phone)}">اتصال بالمُعلِن</a>
+            </div>`
+          : '';
+
+        const loc = ad.neighborhood ? `${ad.governorate} - ${ad.neighborhood}` : ad.governorate;
+        const sellerName = (ad.profiles && ad.profiles.full_name) ? ad.profiles.full_name : 'مُعلِن';
+        const soldHtml = ad.status === 'sold' ? '<div class="sold-banner">تم بيع هذا الإعلان</div>' : '';
+
+        card.innerHTML = `
+          ${imagesHtml}
+          <div class="content">
+            ${soldHtml}
+            <div class="price">${esc(formatPrice(ad.price_syp, ad.negotiable))}</div>
+            <h1 class="title">${esc(ad.title)}</h1>
+            <div class="meta">
+              <span>📍 ${esc(loc)}</span>
+              <span>👤 ${esc(sellerName)}</span>
+            </div>
+            ${specsHtml}
+            <div class="desc">${esc(ad.description)}</div>
+            ${actionsHtml}
+          </div>
+        `;
+      } catch (e) {
+        card.innerHTML = '<div class="error">تعذر تحميل الإعلان حالياً، يرجى المحاولة لاحقاً.</div>';
+      }
+    }
+
+    loadAd();
+  </script>
+</body>
+</html>

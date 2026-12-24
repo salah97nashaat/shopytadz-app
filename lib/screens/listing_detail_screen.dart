@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../core/config/app_config.dart';
 import '../core/constants/syria_data.dart';
 import '../core/theme/app_theme.dart';
 import '../models/models.dart';
@@ -93,6 +95,25 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
+  }
+
+  Future<void> _shareListing() async {
+    final url = AppConfig.listingShareUrl(_ad.id);
+    final price = formatSyp(_ad.priceSyp, negotiable: _ad.negotiable);
+    final location = _ad.neighborhood.isNotEmpty
+        ? '${_ad.governorate} - ${_ad.neighborhood}'
+        : _ad.governorate;
+    final text = '${_ad.title}\n'
+        '💰 السعر: $price\n'
+        '📍 الموقع: $location\n\n'
+        'شاهد تفاصيل الإعلان على ShopyTadz:\n$url';
+    final box = context.findRenderObject() as RenderBox?;
+    await Share.share(
+      text,
+      subject: _ad.title,
+      sharePositionOrigin:
+          box != null ? box.localToGlobal(Offset.zero) & box.size : null,
+    );
   }
 
   Future<void> _showReportDialog() async {
@@ -295,6 +316,11 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
       appBar: AppBar(
         title: Text(_ad.category.label),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.share_rounded),
+            tooltip: 'مشاركة الإعلان',
+            onPressed: _shareListing,
+          ),
           IconButton(
             icon: Icon(
               fav ? Icons.favorite_rounded : Icons.favorite_border_rounded,

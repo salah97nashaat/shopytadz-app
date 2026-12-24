@@ -203,3 +203,31 @@ class ThousandsSeparatorInputFormatter extends TextInputFormatter {
     );
   }
 }
+
+/// Phone formatter for +963 input: converts Arabic digits, automatically strips
+/// leading zeros (and optional +963/00963 prefix if pasted), and caps at 9 digits (9XXXXXXXX).
+class SyrianPhoneInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    var digits = arabicToAsciiDigits(newValue.text)
+        .replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.startsWith('00963')) {
+      digits = digits.substring(5);
+    } else if (digits.startsWith('963') && digits.length > 9) {
+      digits = digits.substring(3);
+    }
+    while (digits.startsWith('0')) {
+      digits = digits.substring(1);
+    }
+    if (digits.length > 9) {
+      digits = digits.substring(0, 9);
+    }
+    return TextEditingValue(
+      text: digits,
+      selection: TextSelection.collapsed(offset: digits.length),
+    );
+  }
+}

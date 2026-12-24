@@ -131,15 +131,16 @@ class ProfileScreen extends StatelessWidget {
               TextFormField(
                 controller: phoneCtrl,
                 keyboardType: TextInputType.phone,
+                inputFormatters: [SyrianPhoneInputFormatter()],
                 textDirection: TextDirection.ltr,
                 decoration: const InputDecoration(
-                  labelText: 'رقم الهاتف الجديد',
-                  hintText: '09XX XXX XXX',
+                  labelText: 'رقم الهاتف الجديد (بدون صفر)',
+                  hintText: '9XX XXX XXX',
                   suffixText: '+963',
                 ),
                 validator: (v) {
                   if (v == null || normalizeSyrianPhone(v) == null) {
-                    return 'أدخل رقم هاتف صحيح (يبدأ بـ 09)';
+                    return 'أدخل 9 أرقام تبدأ بـ 9 بدون صفر';
                   }
                   return null;
                 },
