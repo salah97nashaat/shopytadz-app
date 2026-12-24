@@ -20,7 +20,7 @@ class AppConfig {
   /// Support email & legal URLs (GitHub Pages)
   static const String supportEmail = 'shopytadz@gmail.com';
   static const String privacyPolicyUrl =
-      'https://salah97nashaat.github.io/shopytadz-legal/privacy-policy.html';
+      'https://salah97nashaat.github.io/shopytadz-app/privacy-policy.html';
 
   /// Synthetic email domain used internally so Syrian phone login works
   /// on Supabase Free Tier with $0 SMS cost. Never shown to end users.
