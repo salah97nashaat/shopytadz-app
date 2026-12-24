@@ -9,10 +9,10 @@ import 'screens/home_screen.dart';
 import 'screens/profile_screen.dart';
 import 'state/app_controller.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final controller = AppController.createDefault();
-  await controller.init();
+  controller.init();
   runApp(ShopyTadzApp(controller: controller));
 }
 
@@ -38,9 +38,51 @@ class ShopyTadzApp extends StatelessWidget {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: controller.themeMode,
-          home: MainShell(controller: controller),
+          home: controller.initialized
+              ? MainShell(controller: controller)
+              : const _SplashScreen(),
         );
       },
+    );
+  }
+}
+
+class _SplashScreen extends StatelessWidget {
+  const _SplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Image.asset(
+                'assets/images/logo.png',
+                width: 96,
+                height: 96,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'ShopyTadz',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.primary,
+              ),
+            ),
+            const SizedBox(height: 18),
+            const SizedBox(
+              width: 26,
+              height: 26,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

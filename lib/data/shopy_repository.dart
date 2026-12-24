@@ -282,7 +282,7 @@ class SupabaseShopyRepository implements ShopyRepository {
   }) async {
     var req = _client
         .from('listings')
-        .select('*, profiles(full_name, phone)');
+        .select('*, profiles!listings_seller_id_fkey(full_name, phone)');
 
     if (!includeSold) {
       req = req.eq('status', 'active');
@@ -319,7 +319,7 @@ class SupabaseShopyRepository implements ShopyRepository {
   Future<List<AdListing>> fetchMyListings(String userId) async {
     final rows = await _client
         .from('listings')
-        .select('*, profiles(full_name, phone)')
+        .select('*, profiles!listings_seller_id_fkey(full_name, phone)')
         .eq('seller_id', userId)
         .order('created_at', ascending: false);
     return (rows as List)
@@ -377,7 +377,7 @@ class SupabaseShopyRepository implements ShopyRepository {
           'show_phone': showPhone,
           'status': 'active',
         })
-        .select('*, profiles(full_name, phone)')
+        .select('*, profiles!listings_seller_id_fkey(full_name, phone)')
         .single();
 
     return AdListing.fromMap(Map<String, dynamic>.from(row));

@@ -60,18 +60,28 @@ class AppController extends ChangeNotifier {
   bool isFavorite(String listingId) => _favoriteIds.contains(listingId);
 
   Future<void> init() async {
-    await repo.init();
-    final prefs = await SharedPreferences.getInstance();
-    final dark = prefs.getBool('shopytadz_dark_mode') ?? false;
-    _themeMode = dark ? ThemeMode.dark : ThemeMode.light;
+    try {
+      await repo.init();
+    } catch (_) {}
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final dark = prefs.getBool('shopytadz_dark_mode') ?? false;
+      _themeMode = dark ? ThemeMode.dark : ThemeMode.light;
+    } catch (_) {}
 
-    _currentUser = await repo.restoreSession();
+    try {
+      _currentUser = await repo.restoreSession();
+    } catch (_) {
+      _currentUser = null;
+    }
+
+    _initialized = true;
+    notifyListeners();
+
     await refreshListings();
     if (_currentUser != null) {
       await _loadUserData();
     }
-    _initialized = true;
-    notifyListeners();
   }
 
   Future<void> toggleDarkMode(bool dark) async {
@@ -84,20 +94,22 @@ class AppController extends ChangeNotifier {
   Future<void> _loadUserData() async {
     final user = _currentUser;
     if (user == null) return;
-    final results = await Future.wait([
-      repo.fetchMyListings(user.id),
-      repo.fetchFavoriteIds(user.id),
-      repo.fetchBlockedUserIds(user.id),
-      repo.fetchConversations(user.id),
-    ]);
-    _myListings = results[0] as List<AdListing>;
-    _favoriteIds = results[1] as Set<String>;
-    _blockedUserIds = results[2] as Set<String>;
-    _conversations = results[3] as List<ChatConversation>;
-    if (user.isAdmin) {
-      _pendingReports = await repo.fetchPendingReports();
-    }
-    notifyListeners();
+    try {
+      final results = await Future.wait([
+        repo.fetchMyListings(user.id),
+        repo.fetchFavoriteIds(user.id),
+        repo.fetchBlockedUserIds(user.id),
+        repo.fetchConversations(user.id),
+      ]);
+      _myListings = results[0] as List<AdListing>;
+      _favoriteIds = results[1] as Set<String>;
+      _blockedUserIds = results[2] as Set<String>;
+      _conversations = results[3] as List<ChatConversation>;
+      if (user.isAdmin) {
+        _pendingReports = await repo.fetchPendingReports();
+      }
+      notifyListeners();
+    } catch (_) {}
   }
 
   Future<void> refreshListings() async {
@@ -109,6 +121,8 @@ class AppController extends ChangeNotifier {
         governorate: _selectedGovernorate,
         query: _searchQuery,
       );
+    } catch (_) {
+      // Keep UI responsive even on temporary network failure
     } finally {
       _loadingListings = false;
       notifyListeners();
