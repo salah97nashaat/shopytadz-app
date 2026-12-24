@@ -630,41 +630,65 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      flex: 2,
+                      flex: 3,
                       child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 50),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          textStyle: const TextStyle(
+                            fontFamily: 'IBMPlexSansArabic',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         onPressed: _busy ? null : _openChat,
                         icon: const Icon(Icons.chat_bubble_outline_rounded,
-                            size: 19),
-                        label: const Text('محادثة'),
+                            size: 18),
+                        label: const Text(
+                          'محادثة',
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
                       ),
                     ),
                     if (_ad.showPhone && _ad.sellerPhone.isNotEmpty) ...[
                       const SizedBox(width: 8),
                       Expanded(
+                        flex: 2,
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, 52),
+                            minimumSize: const Size(0, 50),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
                             foregroundColor: const Color(0xFF16A34A),
                             side: const BorderSide(color: Color(0xFF16A34A)),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
+                            textStyle: const TextStyle(
+                              fontFamily: 'IBMPlexSansArabic',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                           onPressed: _whatsappSeller,
-                          icon: const Icon(Icons.message_rounded, size: 19),
-                          label: const Text('واتساب'),
+                          icon: const Icon(Icons.message_rounded, size: 17),
+                          label: const Text(
+                            'واتساب',
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       IconButton.filledTonal(
                         style: IconButton.styleFrom(
-                          minimumSize: const Size(52, 52),
+                          minimumSize: const Size(50, 50),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
                         onPressed: _callSeller,
-                        icon: const Icon(Icons.call_rounded),
+                        icon: const Icon(Icons.call_rounded, size: 21),
                         tooltip: 'اتصال',
                       ),
                     ],

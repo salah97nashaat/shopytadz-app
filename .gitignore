@@ -46,3 +46,7 @@ app.*.map.json
 
 *.apk
 *.aab
+
+android/key.properties
+*.jks
+*.keystore
