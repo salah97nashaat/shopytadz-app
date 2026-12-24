@@ -1,7 +1,7 @@
 name: shopytadz
 description: "ShopyTadz — منصة الإعلانات المبوبة (عقارات، سيارات، إلكترونيات، معدات، دروس خاصة، وظائف) بالليرة السورية."
 publish_to: 'none'
-version: 2.0.0+5
+version: 2.0.0+6
 
 environment:
   sdk: ^3.10.0
