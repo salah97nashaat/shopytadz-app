@@ -22,6 +22,9 @@ class AppController extends ChangeNotifier {
   Set<String> _blockedUserIds = {};
   List<ChatConversation> _conversations = [];
   List<ContentReport> _pendingReports = [];
+  List<PromoBanner> _liveBanners = [];
+  List<PromoBanner> _allBanners = [];
+  String _supportWhatsapp = '+963999189637';
 
   AdCategory? _selectedCategory;
   String? _selectedGovernorate;
@@ -40,9 +43,18 @@ class AppController extends ChangeNotifier {
   String? get selectedGovernorate => _selectedGovernorate;
   String get searchQuery => _searchQuery;
 
-  List<AdListing> get visibleListings => _listings
-      .where((ad) => !_blockedUserIds.contains(ad.sellerId))
-      .toList();
+  List<AdListing> get visibleListings {
+    final filtered = _listings
+        .where((ad) => !_blockedUserIds.contains(ad.sellerId))
+        .toList();
+    filtered.sort((a, b) {
+      final fa = a.isActivelyFeatured ? 1 : 0;
+      final fb = b.isActivelyFeatured ? 1 : 0;
+      if (fa != fb) return fb.compareTo(fa);
+      return b.createdAt.compareTo(a.createdAt);
+    });
+    return filtered;
+  }
 
   List<AdListing> get myListings => _myListings;
 
@@ -55,6 +67,9 @@ class AppController extends ChangeNotifier {
       .toList();
 
   List<ContentReport> get pendingReports => _pendingReports;
+  List<PromoBanner> get liveBanners => _liveBanners;
+  List<PromoBanner> get allBanners => _allBanners;
+  String get supportWhatsapp => _supportWhatsapp;
   Set<String> get blockedUserIds => _blockedUserIds;
 
   bool isFavorite(String listingId) => _favoriteIds.contains(listingId);
@@ -78,7 +93,11 @@ class AppController extends ChangeNotifier {
     _initialized = true;
     notifyListeners();
 
-    await refreshListings();
+    await Future.wait([
+      refreshListings(),
+      refreshBanners(),
+      refreshSupportWhatsapp(),
+    ]);
     if (_currentUser != null) {
       await _loadUserData();
     }
@@ -107,6 +126,7 @@ class AppController extends ChangeNotifier {
       _conversations = results[3] as List<ChatConversation>;
       if (user.isAdmin) {
         _pendingReports = await repo.fetchPendingReports();
+        _allBanners = await repo.fetchBanners(includeAll: true);
       }
       notifyListeners();
     } catch (_) {}
@@ -344,6 +364,64 @@ class AppController extends ChangeNotifier {
   Future<void> resolveReport(String reportId, String status) async {
     await repo.resolveReport(reportId, status);
     _pendingReports = await repo.fetchPendingReports();
+    notifyListeners();
+  }
+
+  Future<void> setListingFeatured(
+    String listingId, {
+    required bool featured,
+    DateTime? until,
+  }) async {
+    await repo.setListingFeatured(listingId, featured: featured, until: until);
+    await refreshListings();
+    await _loadUserData();
+  }
+
+  Future<void> refreshBanners() async {
+    try {
+      _liveBanners = await repo.fetchBanners(includeAll: false);
+      if (_currentUser?.isAdmin == true) {
+        _allBanners = await repo.fetchBanners(includeAll: true);
+      }
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> createBanner({
+    required String title,
+    required String actionUrl,
+    required Uint8List imageBytes,
+    DateTime? expiresAt,
+  }) async {
+    await repo.createBanner(
+      title: title,
+      actionUrl: actionUrl,
+      imageBytes: imageBytes,
+      expiresAt: expiresAt,
+    );
+    await refreshBanners();
+  }
+
+  Future<void> toggleBannerActive(String bannerId, bool active) async {
+    await repo.toggleBannerActive(bannerId, active);
+    await refreshBanners();
+  }
+
+  Future<void> deleteBanner(String bannerId) async {
+    await repo.deleteBanner(bannerId);
+    await refreshBanners();
+  }
+
+  Future<void> refreshSupportWhatsapp() async {
+    try {
+      _supportWhatsapp = await repo.fetchSupportWhatsapp();
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> updateSupportWhatsapp(String phone) async {
+    await repo.updateSupportWhatsapp(phone);
+    _supportWhatsapp = phone.trim();
     notifyListeners();
   }
 

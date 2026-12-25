@@ -34,6 +34,8 @@ create table if not exists public.listings (
   image_urls text[] not null default '{}',
   show_phone boolean not null default true,
   status text not null default 'active' check (status in ('active', 'sold', 'hidden')),
+  is_featured boolean not null default false,
+  featured_until timestamptz,
   views_count int not null default 0,
   created_at timestamptz not null default now()
 );
@@ -98,6 +100,29 @@ create table if not exists public.blocked_users (
   created_at timestamptz not null default now(),
   primary key (blocker_id, blocked_id)
 );
+
+-- 8. BANNERS (Admin-managed promotional banners with optional auto-expiry)
+create table if not exists public.banners (
+  id uuid primary key default gen_random_uuid(),
+  title text not null default '',
+  image_url text not null,
+  action_url text not null default '',
+  is_active boolean not null default true,
+  expires_at timestamptz,
+  sort_order int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+-- 9. APP SETTINGS (Dynamic support WhatsApp & app configuration)
+create table if not exists public.app_settings (
+  key text primary key,
+  value text not null,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.app_settings (key, value)
+values ('support_whatsapp', '+963999189637')
+on conflict (key) do nothing;
 
 -- ============================================================================
 -- HELPER FUNCTIONS
@@ -220,6 +245,8 @@ alter table public.conversations enable row level security;
 alter table public.messages enable row level security;
 alter table public.reports enable row level security;
 alter table public.blocked_users enable row level security;
+alter table public.banners enable row level security;
+alter table public.app_settings enable row level security;
 
 -- Profiles policies
 drop policy if exists "profiles_select_all" on public.profiles;
@@ -313,6 +340,27 @@ drop policy if exists "blocked_own_all" on public.blocked_users;
 create policy "blocked_own_all" on public.blocked_users
   for all using (auth.uid() = blocker_id) with check (auth.uid() = blocker_id);
 
+-- Banners policies (public read active, admin full manage)
+drop policy if exists "banners_select_public" on public.banners;
+create policy "banners_select_public" on public.banners
+  for select using (
+    (is_active = true and (expires_at is null or expires_at > now()))
+    or public.is_admin()
+  );
+
+drop policy if exists "banners_admin_all" on public.banners;
+create policy "banners_admin_all" on public.banners
+  for all using (public.is_admin()) with check (public.is_admin());
+
+-- App settings policies (public read, admin manage)
+drop policy if exists "app_settings_select_public" on public.app_settings;
+create policy "app_settings_select_public" on public.app_settings
+  for select using (true);
+
+drop policy if exists "app_settings_admin_all" on public.app_settings;
+create policy "app_settings_admin_all" on public.app_settings
+  for all using (public.is_admin()) with check (public.is_admin());
+
 -- ============================================================================
 -- STORAGE BUCKET FOR COMPRESSED LISTING IMAGES
 -- ============================================================================
@@ -344,7 +392,7 @@ alter publication supabase_realtime add table public.conversations;
 
 -- Explicit table & RPC grants for anon / authenticated roles
 grant usage on schema public to anon, authenticated;
-grant select on public.profiles, public.listings to anon, authenticated;
+grant select on public.profiles, public.listings, public.banners, public.app_settings to anon, authenticated;
 grant select, insert, update, delete on
   public.profiles,
   public.listings,
@@ -352,7 +400,9 @@ grant select, insert, update, delete on
   public.conversations,
   public.messages,
   public.reports,
-  public.blocked_users
+  public.blocked_users,
+  public.banners,
+  public.app_settings
 to authenticated;
 grant execute on function public.increment_listing_views(uuid) to anon, authenticated;
 grant execute on function public.delete_my_account() to authenticated;

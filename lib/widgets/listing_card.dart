@@ -27,6 +27,15 @@ class ListingCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
+      shape: listing.isActivelyFeatured
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(
+                color: Colors.amber.shade600.withValues(alpha: 0.75),
+                width: 1.5,
+              ),
+            )
+          : null,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -154,6 +163,41 @@ class ListingCard extends StatelessWidget {
                             ],
                           ),
                         ),
+                        if (listing.isActivelyFeatured) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.amber.shade600
+                                  .withValues(alpha: isDark ? 0.25 : 0.16),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.star_rounded,
+                                  size: 13,
+                                  color: Colors.amber.shade700,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  'مميز',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark
+                                        ? Colors.amber.shade300
+                                        : Colors.amber.shade900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const Spacer(),
                         InkWell(
                           onTap: onFavoriteTap,

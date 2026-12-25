@@ -64,6 +64,7 @@ abstract class ShopyRepository {
 
   Future<void> updateListingStatus(String listingId, String status);
   Future<void> updateListingPrice(String listingId, int newPriceSyp);
+  Future<void> setListingFeatured(String listingId, {required bool featured, DateTime? until});
   Future<void> deleteListing(String listingId);
   Future<void> incrementViews(String listingId);
 
@@ -97,6 +98,19 @@ abstract class ShopyRepository {
 
   Future<List<ContentReport>> fetchPendingReports();
   Future<void> resolveReport(String reportId, String status);
+
+  // Admin Banners & Dynamic Support Contact
+  Future<List<PromoBanner>> fetchBanners({bool includeAll = false});
+  Future<PromoBanner> createBanner({
+    required String title,
+    required String actionUrl,
+    required Uint8List imageBytes,
+    DateTime? expiresAt,
+  });
+  Future<void> toggleBannerActive(String bannerId, bool active);
+  Future<void> deleteBanner(String bannerId);
+  Future<String> fetchSupportWhatsapp();
+  Future<void> updateSupportWhatsapp(String phone);
 }
 
 // ============================================================================
@@ -427,6 +441,18 @@ class SupabaseShopyRepository implements ShopyRepository {
   }
 
   @override
+  Future<void> setListingFeatured(
+    String listingId, {
+    required bool featured,
+    DateTime? until,
+  }) async {
+    await _client.from('listings').update({
+      'is_featured': featured,
+      'featured_until': featured ? until?.toIso8601String() : null,
+    }).eq('id', listingId);
+  }
+
+  @override
   Future<void> deleteListing(String listingId) async {
     await _client.from('listings').delete().eq('id', listingId);
   }
@@ -650,6 +676,94 @@ class SupabaseShopyRepository implements ShopyRepository {
   Future<void> resolveReport(String reportId, String status) async {
     await _client.from('reports').update({'status': status}).eq('id', reportId);
   }
+
+  @override
+  Future<List<PromoBanner>> fetchBanners({bool includeAll = false}) async {
+    try {
+      final rows = await _client
+          .from('banners')
+          .select()
+          .order('sort_order', ascending: true)
+          .order('created_at', ascending: false);
+      final all = (rows as List)
+          .map((e) => PromoBanner.fromMap(Map<String, dynamic>.from(e as Map)))
+          .toList();
+      return includeAll ? all : all.where((b) => b.isLive).toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<PromoBanner> createBanner({
+    required String title,
+    required String actionUrl,
+    required Uint8List imageBytes,
+    DateTime? expiresAt,
+  }) async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw const ShopyException('يرجى تسجيل الدخول');
+    final path = '$uid/banner_${_uuid.v4()}.jpg';
+    await _client.storage.from('listing-images').uploadBinary(
+          path,
+          imageBytes,
+          fileOptions: const FileOptions(
+            contentType: 'image/jpeg',
+            upsert: false,
+          ),
+        );
+    final publicUrl =
+        _client.storage.from('listing-images').getPublicUrl(path);
+
+    final row = await _client
+        .from('banners')
+        .insert({
+          'title': title.trim(),
+          'image_url': publicUrl,
+          'action_url': actionUrl.trim(),
+          'is_active': true,
+          'expires_at': expiresAt?.toIso8601String(),
+        })
+        .select()
+        .single();
+    return PromoBanner.fromMap(Map<String, dynamic>.from(row));
+  }
+
+  @override
+  Future<void> toggleBannerActive(String bannerId, bool active) async {
+    await _client
+        .from('banners')
+        .update({'is_active': active})
+        .eq('id', bannerId);
+  }
+
+  @override
+  Future<void> deleteBanner(String bannerId) async {
+    await _client.from('banners').delete().eq('id', bannerId);
+  }
+
+  @override
+  Future<String> fetchSupportWhatsapp() async {
+    try {
+      final row = await _client
+          .from('app_settings')
+          .select('value')
+          .eq('key', 'support_whatsapp')
+          .maybeSingle();
+      final val = row?['value']?.toString().trim();
+      if (val != null && val.isNotEmpty) return val;
+    } catch (_) {}
+    return '+963999189637';
+  }
+
+  @override
+  Future<void> updateSupportWhatsapp(String phone) async {
+    await _client.from('app_settings').upsert({
+      'key': 'support_whatsapp',
+      'value': phone.trim(),
+      'updated_at': DateTime.now().toIso8601String(),
+    });
+  }
 }
 
 // ============================================================================
@@ -666,6 +780,8 @@ class DemoShopyRepository implements ShopyRepository {
   final List<ChatConversation> _conversations = [];
   final Map<String, List<ChatMessage>> _messages = {};
   final List<ContentReport> _reports = [];
+  final List<PromoBanner> _banners = [];
+  String _supportWhatsapp = '+963999189637';
 
   @override
   bool get isDemoMode => true;
@@ -1056,6 +1172,22 @@ class DemoShopyRepository implements ShopyRepository {
   }
 
   @override
+  Future<void> setListingFeatured(
+    String listingId, {
+    required bool featured,
+    DateTime? until,
+  }) async {
+    final idx = _listings.indexWhere((e) => e.id == listingId);
+    if (idx != -1) {
+      _listings[idx] = _listings[idx].copyWith(
+        isFeatured: featured,
+        featuredUntil: featured ? until : null,
+        clearFeaturedUntil: !featured,
+      );
+    }
+  }
+
+  @override
   Future<void> deleteListing(String listingId) async {
     _listings.removeWhere((e) => e.id == listingId);
   }
@@ -1226,5 +1358,53 @@ class DemoShopyRepository implements ShopyRepository {
         createdAt: old.createdAt,
       );
     }
+  }
+
+  @override
+  Future<List<PromoBanner>> fetchBanners({bool includeAll = false}) async {
+    return includeAll
+        ? List.of(_banners)
+        : _banners.where((b) => b.isLive).toList();
+  }
+
+  @override
+  Future<PromoBanner> createBanner({
+    required String title,
+    required String actionUrl,
+    required Uint8List imageBytes,
+    DateTime? expiresAt,
+  }) async {
+    final banner = PromoBanner(
+      id: _uuid.v4(),
+      title: title.trim(),
+      imageUrl: '',
+      actionUrl: actionUrl.trim(),
+      isActive: true,
+      expiresAt: expiresAt,
+      createdAt: DateTime.now(),
+    );
+    _banners.insert(0, banner);
+    return banner;
+  }
+
+  @override
+  Future<void> toggleBannerActive(String bannerId, bool active) async {
+    final idx = _banners.indexWhere((b) => b.id == bannerId);
+    if (idx != -1) {
+      _banners[idx] = _banners[idx].copyWith(isActive: active);
+    }
+  }
+
+  @override
+  Future<void> deleteBanner(String bannerId) async {
+    _banners.removeWhere((b) => b.id == bannerId);
+  }
+
+  @override
+  Future<String> fetchSupportWhatsapp() async => _supportWhatsapp;
+
+  @override
+  Future<void> updateSupportWhatsapp(String phone) async {
+    _supportWhatsapp = phone.trim();
   }
 }

@@ -66,6 +66,8 @@ class AdListing {
   final List<String> imageUrls;
   final bool showPhone;
   final String status; // 'active' | 'sold' | 'hidden'
+  final bool isFeatured;
+  final DateTime? featuredUntil;
   final int viewsCount;
   final DateTime createdAt;
 
@@ -86,12 +88,17 @@ class AdListing {
     this.imageUrls = const [],
     this.showPhone = true,
     this.status = 'active',
+    this.isFeatured = false,
+    this.featuredUntil,
     this.viewsCount = 0,
     required this.createdAt,
   });
 
   bool get isSold => status == 'sold';
   bool get isActive => status == 'active';
+  bool get isActivelyFeatured =>
+      isFeatured &&
+      (featuredUntil == null || featuredUntil!.isAfter(DateTime.now()));
 
   AdListing copyWith({
     String? title,
@@ -105,6 +112,9 @@ class AdListing {
     List<String>? imageUrls,
     bool? showPhone,
     String? status,
+    bool? isFeatured,
+    DateTime? featuredUntil,
+    bool clearFeaturedUntil = false,
     int? viewsCount,
   }) {
     return AdListing(
@@ -124,6 +134,9 @@ class AdListing {
       imageUrls: imageUrls ?? this.imageUrls,
       showPhone: showPhone ?? this.showPhone,
       status: status ?? this.status,
+      isFeatured: isFeatured ?? this.isFeatured,
+      featuredUntil:
+          clearFeaturedUntil ? null : (featuredUntil ?? this.featuredUntil),
       viewsCount: viewsCount ?? this.viewsCount,
       createdAt: createdAt,
     );
@@ -162,6 +175,10 @@ class AdListing {
       imageUrls: images,
       showPhone: map['show_phone'] != false,
       status: map['status']?.toString() ?? 'active',
+      isFeatured: map['is_featured'] == true,
+      featuredUntil: map['featured_until'] != null
+          ? DateTime.tryParse(map['featured_until'].toString())
+          : null,
       viewsCount: (map['views_count'] as num?)?.toInt() ?? 0,
       createdAt:
           DateTime.tryParse(map['created_at']?.toString() ?? '') ??
@@ -254,6 +271,68 @@ class ContentReport {
       reason: map['reason']?.toString() ?? '',
       details: map['details']?.toString() ?? '',
       status: map['status']?.toString() ?? 'pending',
+      createdAt:
+          DateTime.tryParse(map['created_at']?.toString() ?? '') ??
+          DateTime.now(),
+    );
+  }
+}
+
+class PromoBanner {
+  final String id;
+  final String title;
+  final String imageUrl;
+  final String actionUrl;
+  final bool isActive;
+  final DateTime? expiresAt;
+  final int sortOrder;
+  final DateTime createdAt;
+
+  const PromoBanner({
+    required this.id,
+    this.title = '',
+    required this.imageUrl,
+    this.actionUrl = '',
+    this.isActive = true,
+    this.expiresAt,
+    this.sortOrder = 0,
+    required this.createdAt,
+  });
+
+  bool get isExpired =>
+      expiresAt != null && expiresAt!.isBefore(DateTime.now());
+
+  bool get isLive => isActive && !isExpired;
+
+  PromoBanner copyWith({
+    String? title,
+    String? actionUrl,
+    bool? isActive,
+    DateTime? expiresAt,
+  }) {
+    return PromoBanner(
+      id: id,
+      title: title ?? this.title,
+      imageUrl: imageUrl,
+      actionUrl: actionUrl ?? this.actionUrl,
+      isActive: isActive ?? this.isActive,
+      expiresAt: expiresAt ?? this.expiresAt,
+      sortOrder: sortOrder,
+      createdAt: createdAt,
+    );
+  }
+
+  factory PromoBanner.fromMap(Map<String, dynamic> map) {
+    return PromoBanner(
+      id: map['id']?.toString() ?? '',
+      title: map['title']?.toString() ?? '',
+      imageUrl: map['image_url']?.toString() ?? '',
+      actionUrl: map['action_url']?.toString() ?? '',
+      isActive: map['is_active'] != false,
+      expiresAt: map['expires_at'] != null
+          ? DateTime.tryParse(map['expires_at'].toString())
+          : null,
+      sortOrder: (map['sort_order'] as num?)?.toInt() ?? 0,
       createdAt:
           DateTime.tryParse(map['created_at']?.toString() ?? '') ??
           DateTime.now(),

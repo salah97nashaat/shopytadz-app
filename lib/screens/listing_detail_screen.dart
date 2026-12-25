@@ -278,6 +278,73 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
     setState(() => _ad = _ad.copyWith(status: markSold ? 'sold' : 'active'));
   }
 
+  Future<void> _adminFeatureDialog() async {
+    final days = await showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('تمييز / تثبيت الإعلان (إدارة)'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 7),
+            child: const ListTile(
+              dense: true,
+              leading: Icon(Icons.star_rounded, color: Colors.amber),
+              title: Text('تمييز لمدة 7 أيام'),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 14),
+            child: const ListTile(
+              dense: true,
+              leading: Icon(Icons.star_rounded, color: Colors.amber),
+              title: Text('تمييز لمدة 14 يوماً'),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, 30),
+            child: const ListTile(
+              dense: true,
+              leading: Icon(Icons.star_rounded, color: Colors.amber),
+              title: Text('تمييز لمدة 30 يوماً'),
+            ),
+          ),
+          if (_ad.isActivelyFeatured)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, 0),
+              child: const ListTile(
+                dense: true,
+                leading: Icon(Icons.star_outline_rounded, color: Colors.red),
+                title: Text('إلغاء التمييز'),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (days == null) return;
+    final enable = days > 0;
+    final until = enable ? DateTime.now().add(Duration(days: days)) : null;
+    await widget.controller.setListingFeatured(
+      _ad.id,
+      featured: enable,
+      until: until,
+    );
+    if (!mounted) return;
+    setState(() {
+      _ad = _ad.copyWith(
+        isFeatured: enable,
+        featuredUntil: until,
+        clearFeaturedUntil: !enable,
+      );
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          enable ? 'تم تثبيت الإعلان كمميز لمدة $days يوماً!' : 'تم إلغاء التمييز.',
+        ),
+      ),
+    );
+  }
+
   Future<void> _confirmDelete() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -332,35 +399,48 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
               setState(() {});
             },
           ),
-          if (!_isOwner)
+          if (!_isOwner || _isAdmin)
             PopupMenuButton<String>(
               onSelected: (value) {
                 if (value == 'report') _showReportDialog();
                 if (value == 'block') _confirmBlockSeller();
+                if (value == 'admin_feature') _adminFeatureDialog();
                 if (value == 'admin_delete') _confirmDelete();
               },
               itemBuilder: (_) => [
-                const PopupMenuItem(
-                  value: 'report',
-                  child: Row(
-                    children: [
-                      Icon(Icons.flag_outlined, size: 20, color: Colors.orange),
-                      SizedBox(width: 8),
-                      Text('الإبلاغ عن الإعلان'),
-                    ],
+                if (!_isOwner) ...[
+                  const PopupMenuItem(
+                    value: 'report',
+                    child: Row(
+                      children: [
+                        Icon(Icons.flag_outlined, size: 20, color: Colors.orange),
+                        SizedBox(width: 8),
+                        Text('الإبلاغ عن الإعلان'),
+                      ],
+                    ),
                   ),
-                ),
-                const PopupMenuItem(
-                  value: 'block',
-                  child: Row(
-                    children: [
-                      Icon(Icons.block_rounded, size: 20, color: Colors.red),
-                      SizedBox(width: 8),
-                      Text('حظر البائع'),
-                    ],
+                  const PopupMenuItem(
+                    value: 'block',
+                    child: Row(
+                      children: [
+                        Icon(Icons.block_rounded, size: 20, color: Colors.red),
+                        SizedBox(width: 8),
+                        Text('حظر البائع'),
+                      ],
+                    ),
                   ),
-                ),
-                if (_isAdmin)
+                ],
+                if (_isAdmin) ...[
+                  const PopupMenuItem(
+                    value: 'admin_feature',
+                    child: Row(
+                      children: [
+                        Icon(Icons.star_rounded, size: 20, color: Colors.amber),
+                        SizedBox(width: 8),
+                        Text('تمييز / تثبيت الإعلان (إدارة)'),
+                      ],
+                    ),
+                  ),
                   const PopupMenuItem(
                     value: 'admin_delete',
                     child: Row(
@@ -372,6 +452,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                       ],
                     ),
                   ),
+                ],
               ],
             ),
         ],

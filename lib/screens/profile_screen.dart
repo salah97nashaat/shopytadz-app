@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../core/config/app_config.dart';
 import '../core/constants/syria_data.dart';
 import '../core/theme/app_theme.dart';
 import '../state/app_controller.dart';
 import '../widgets/listing_card.dart';
+import 'admin_panel_screen.dart';
 import 'auth_screen.dart';
 import 'listing_detail_screen.dart';
 import 'privacy_policy_screen.dart';
@@ -188,6 +191,101 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  void _openSupportSheet(BuildContext context) {
+    final waRaw = controller.supportWhatsapp;
+    final waDigits = waRaw.replaceAll(RegExp(r'[^0-9]'), '');
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 6, 18, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.support_agent_rounded, color: AppTheme.primary),
+                  SizedBox(width: 8),
+                  Text(
+                    'تواصل مع الإدارة / الدعم',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'يسعدنا تواصلك لأي استفسار أو مساعدة أو ملاحظة حول تطبيق ShopyTadz.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              if (waDigits.isNotEmpty)
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  tileColor: const Color(0xFF16A34A).withValues(alpha: 0.1),
+                  leading: const Icon(
+                    Icons.message_rounded,
+                    color: Color(0xFF16A34A),
+                  ),
+                  title: const Text(
+                    'مراسلة عبر واتساب',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(waRaw),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final msg = Uri.encodeComponent(
+                      'مرحباً فريق ShopyTadz، لدي استفسار بخصوص التطبيق.',
+                    );
+                    final uri = Uri.parse('https://wa.me/$waDigits?text=$msg');
+                    if (await canLaunchUrl(uri)) {
+                      await launchUrl(
+                        uri,
+                        mode: LaunchMode.externalApplication,
+                      );
+                    }
+                  },
+                ),
+              const SizedBox(height: 10),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                tileColor: AppTheme.navy.withValues(alpha: 0.08),
+                leading: const Icon(Icons.email_outlined, color: AppTheme.navy),
+                title: const Text(
+                  'مراسلة عبر البريد الإلكتروني',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(AppConfig.supportEmail),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final uri = Uri(
+                    scheme: 'mailto',
+                    path: AppConfig.supportEmail,
+                    queryParameters: {'subject': 'ShopyTadz Support'},
+                  );
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri);
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = controller.currentUser;
@@ -317,57 +415,47 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
 
-          // Admin Moderation Panel (Only visible to Admins)
+          // Admin Dashboard Shortcut (Only visible to Admins)
           if (user != null && user.isAdmin) ...[
             const SizedBox(height: 16),
-            const Text(
-              'لوحة الإدارة — البلاغات المعلّقة',
-              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
             Card(
-              child: controller.pendingReports.isEmpty
-                  ? const ListTile(
-                      leading: Icon(Icons.verified_user_outlined,
-                          color: AppTheme.primary),
-                      title: Text('لا توجد بلاغات معلّقة حالياً'),
-                    )
-                  : Column(
-                      children: controller.pendingReports.map((r) {
-                        return ListTile(
-                          leading: const Icon(Icons.flag_rounded,
-                              color: Colors.orange),
-                          title: Text(r.reason),
-                          subtitle: r.details.isNotEmpty
-                              ? Text(r.details)
-                              : Text(formatRelativeArabicTime(r.createdAt)),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (r.listingId != null)
-                                IconButton(
-                                  tooltip: 'حذف الإعلان',
-                                  icon: const Icon(Icons.delete_outline,
-                                      color: Colors.red),
-                                  onPressed: () async {
-                                    await controller
-                                        .deleteListing(r.listingId!);
-                                    await controller.resolveReport(
-                                        r.id, 'resolved');
-                                  },
-                                ),
-                              IconButton(
-                                tooltip: 'إغلاق البلاغ',
-                                icon: const Icon(Icons.check_circle_outline,
-                                    color: AppTheme.primary),
-                                onPressed: () =>
-                                    controller.resolveReport(r.id, 'dismissed'),
-                              ),
-                            ],
-                          ),
-                        );
-                      }).toList(),
+              color: AppTheme.navy,
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
+                leading: const CircleAvatar(
+                  backgroundColor: Colors.white24,
+                  child: Icon(
+                    Icons.admin_panel_settings_rounded,
+                    color: Colors.white,
+                  ),
+                ),
+                title: const Text(
+                  'لوحة الإدارة والتحكم',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                subtitle: Text(
+                  'البانرات (${controller.allBanners.length}) • البلاغات (${controller.pendingReports.length}) • إعدادات الدعم',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Colors.white,
+                ),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AdminPanelScreen(controller: controller),
                     ),
+                  );
+                },
+              ),
             ),
           ],
 
@@ -435,6 +523,16 @@ class ProfileScreen extends StatelessWidget {
                   title: const Text('الوضع الداكن'),
                   value: controller.isDarkMode,
                   onChanged: controller.toggleDarkMode,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(
+                    Icons.support_agent_rounded,
+                    color: AppTheme.primary,
+                  ),
+                  title: const Text('تواصل مع الإدارة / الدعم'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _openSupportSheet(context),
                 ),
                 const Divider(height: 1),
                 ListTile(

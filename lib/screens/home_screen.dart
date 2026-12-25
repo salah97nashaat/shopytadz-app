@@ -1,4 +1,6 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/constants/syria_data.dart';
 import '../core/theme/app_theme.dart';
 import '../models/models.dart';
@@ -182,7 +184,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: c.refreshListings,
+        onRefresh: () async {
+          await Future.wait([
+            c.refreshListings(),
+            c.refreshBanners(),
+          ]);
+        },
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
@@ -248,6 +255,82 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+              ),
+
+            // Admin-managed banners (hidden completely when 0 active banners)
+            if (c.liveBanners.isNotEmpty)
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 146,
+                  child: PageView.builder(
+                    controller: PageController(viewportFraction: 0.92),
+                    itemCount: c.liveBanners.length,
+                    itemBuilder: (_, idx) {
+                      final banner = c.liveBanners[idx];
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () async {
+                            final link = banner.actionUrl.trim();
+                            if (link.isEmpty) return;
+                            final uri = Uri.tryParse(link);
+                            if (uri != null && await canLaunchUrl(uri)) {
+                              await launchUrl(
+                                uri,
+                                mode: LaunchMode.externalApplication,
+                              );
+                            }
+                          },
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(18),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                CachedNetworkImage(
+                                  imageUrl: banner.imageUrl,
+                                  fit: BoxFit.cover,
+                                ),
+                                if (banner.title.isNotEmpty)
+                                  Positioned(
+                                    bottom: 0,
+                                    left: 0,
+                                    right: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.bottomCenter,
+                                          end: Alignment.topCenter,
+                                          colors: [
+                                            Colors.black.withValues(alpha: 0.65),
+                                            Colors.transparent,
+                                          ],
+                                        ),
+                                      ),
+                                      child: Text(
+                                        banner.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
